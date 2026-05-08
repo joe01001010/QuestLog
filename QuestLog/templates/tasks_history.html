@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Task History | Quest Log{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="mb-3">
+            <a href="{% url 'QuestLog:tasks' %}" class="btn btn-outline-secondary">Back To Active Tasks</a>
+        </div>
+
+        {% if tasks %}
+            {% for task in tasks %}
+                <div
+                    class="card mb-3"
+                    {% if task.fantasy_name or task.fantasy_description %}data-wizard-task{% endif %}
+                >
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            {% if task.fantasy_name or task.fantasy_description %}
+                                <span class="wizard-copy text-primary">
+                                    {{ task.fantasy_name|default:task.name|escape|striptags }}
+                                </span>
+                                <span class="original-copy d-none">{{ task.name|escape|striptags }}</span>
+                            {% else %}
+                                {{ task.name }}
+                            {% endif %}
+                        </h5>
+
+                        {% if task.fantasy_name or task.fantasy_description %}
+                            <p class="card-text wizard-copy">
+                                <i class="text-secondary">
+                                    "{{ task.fantasy_description|default:task.description|escape|striptags }}"
+                                </i>
+                            </p>
+                            <p class="card-text original-copy d-none">
+                                {{ task.description|escape|striptags }}
+                            </p>
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary btn-sm wizard-toggle mb-3"
+                                aria-pressed="false"
+                            >
+                                Show original
+                            </button>
+                        {% else %}
+                            <p class="card-text">{{ task.description|escape|striptags }}</p>
+                        {% endif %}
+                        <p class="card-text mb-1"><strong>Difficulty:</strong> {{ task.difficulty_rating }}/10</p>
+                        <p class="card-text mb-1"><strong>Points:</strong> {{ task.point_value }}</p>
+                        
+                        {% if task.recurring %}
+                        <p class="card-text mb-1"><strong>Recurring:</strong> Every {{ task.recurring }} day{{ task.recurring|pluralize }}</p>
+                        {% else %}
+                        <p class="card-text mb-1"><strong>Recurring:</strong> One-time task</p>
+                        {% endif %}
+                        
+                        <p class="card-text mb-1">
+                            <strong>Completed by:</strong>
+                            {% if task.completed_by %}
+                                {{ task.completed_by.username }}
+                            {% else %}
+                                {{ task.owner.username }}
+                            {% endif %}
+                        </p>
+                        {% if task.completed_at %}
+                            <p class="card-text mb-2"><strong>Completed:</strong> {{ task.completed_at }}</p>
+                        {% endif %}
+
+                        {% if task.proofs %}
+                            <p class="card-text mb-1"><strong>Proof:</strong></p>
+                            <img
+                                src="{{ task.proofs.url }}"
+                                alt="Proof for {{ task.name }}"
+                                style="width: 240px; height: 180px; object-fit: cover; border-radius: 8px;"
+                            />
+                        {% else %}
+                            <p class="card-text">No proof file attached.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No completed tasks found yet.</p>
+        {% endif %}
+    </div>
+    <script>
+        (function () {
+            document.querySelectorAll(".wizard-toggle").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const taskCard = button.closest("[data-wizard-task]");
+                    const showOriginal = button.getAttribute("aria-pressed") !== "true";
+
+                    taskCard.querySelectorAll(".wizard-copy").forEach((element) => {
+                        element.classList.toggle("d-none", showOriginal);
+                    });
+
+                    taskCard.querySelectorAll(".original-copy").forEach((element) => {
+                        element.classList.toggle("d-none", !showOriginal);
+                    });
+
+                    button.setAttribute("aria-pressed", showOriginal ? "true" : "false");
+                    button.textContent = showOriginal ? "Show fantasy" : "Show original";
+                });
+            });
+        })();
+    </script>
+{% endblock %}
